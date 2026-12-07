@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% from "_records.html" import listing with context %}
+{% block content %}
+<header class="page-heading"><h1>{{ title }}</h1></header>
+{% for group, records in groups %}
+<section id="{{ index }}-{{ group }}">
+  <h2>{{ group | label }}</h2>
+  {{ listing(records) }}
+</section>
+{% else %}
+<p>No public contributions to index yet.</p>
+{% endfor %}
+{% endblock %}

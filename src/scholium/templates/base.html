@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{{ title }} · {{ profile.name }}{% endblock %}</title>
+  <link rel="stylesheet" href="{{ href('/style.css') }}">
+  {% block metadata %}{% endblock %}
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="masthead">
+    <div class="wrap masthead-inner">
+      <a class="identity" href="{{ href('/') }}">{{ profile.name }}</a>
+      <nav aria-label="Main navigation">
+        <a href="{{ href('/publications/') }}">Publications</a>
+        <a href="{{ href('/types/') }}">Types</a>
+        <a href="{{ href('/tags/') }}">Tags</a>
+        <a href="{{ href('/years/') }}">Years</a>
+        {% if profile.cv_url %}<a href="{{ profile.cv_url }}">University CV</a>{% endif %}
+      </nav>
+    </div>
+  </header>
+  <main id="main" class="wrap" tabindex="-1">{% block content %}{% endblock %}</main>
+  <footer class="wrap footer">
+    <span>{{ profile.name }}{% if profile.affiliation %} · {{ profile.affiliation }}{% endif %}</span>
+    {% for link in profile.links %}<a href="{{ link.url }}">{{ link.label }}</a>{% endfor %}
+  </footer>
+</body>
+</html>

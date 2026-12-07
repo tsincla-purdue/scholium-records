@@ -1,0 +1,14 @@
+schema_version: "0.1"
+id: thomas-sinclair
+name: Thomas Sinclair
+title: Thomas Sinclair’s mathematical workshop
+affiliation: Purdue University
+description: Explore mathematical ideas through playable problems, computational experiments, and written expositions.
+cv_url: https://www.math.purdue.edu/~tsincla/
+links:
+  - label: GitHub
+    url: https://github.com/tsincla-purdue
+    visibility: public
+activity_mapping:
+  mathematical-play: [research, outreach]
+  experimental-mathematics: [research]

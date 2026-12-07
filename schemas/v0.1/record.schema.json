@@ -1,0 +1,704 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "id",
+    "title",
+    "summary",
+    "resource_type",
+    "record_state",
+    "visibility",
+    "contributors",
+    "lifecycle"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "0.1"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*(?![\\s\\S])",
+      "maxLength": 80
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S"
+    },
+    "summary": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S"
+    },
+    "resource_type": {
+      "enum": [
+        "paper",
+        "software",
+        "interactive-resource",
+        "formalization",
+        "living-exposition",
+        "experiment",
+        "dataset",
+        "infrastructure",
+        "collective-inquiry",
+        "essay",
+        "mentorship",
+        "other"
+      ]
+    },
+    "subtype": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S"
+    },
+    "record_state": {
+      "enum": [
+        "draft",
+        "listed",
+        "withdrawn"
+      ]
+    },
+    "visibility": {
+      "$ref": "#/$defs/visibility"
+    },
+    "activities": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "research",
+          "teaching",
+          "service",
+          "outreach"
+        ]
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "activity_labels": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*(?![\\s\\S])",
+        "maxLength": 80
+      },
+      "uniqueItems": true
+    },
+    "tags": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*(?![\\s\\S])",
+        "maxLength": 80
+      },
+      "uniqueItems": true
+    },
+    "contributors": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "roles"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*(?![\\s\\S])",
+            "maxLength": 80
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S"
+          },
+          "orcid": {
+            "type": "string",
+            "format": "orcid"
+          },
+          "affiliation": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S"
+          },
+          "roles": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "\\S"
+            },
+            "minItems": 1,
+            "uniqueItems": true
+          },
+          "kind": {
+            "enum": [
+              "person",
+              "organization"
+            ]
+          },
+          "personal_name": {
+            "type": "object",
+            "required": [
+              "given",
+              "family"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "given": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "\\S"
+              },
+              "family": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "\\S"
+              },
+              "particle": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "\\S"
+              },
+              "suffix": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "\\S"
+              }
+            }
+          }
+        },
+        "if": {
+          "required": [
+            "kind"
+          ],
+          "properties": {
+            "kind": {
+              "const": "organization"
+            }
+          }
+        },
+        "then": {
+          "not": {
+            "required": [
+              "personal_name"
+            ]
+          }
+        }
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "inception_date": {
+      "type": "string",
+      "format": "scholium-year"
+    },
+    "links": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "visibility",
+          "label",
+          "url"
+        ],
+        "properties": {
+          "visibility": {
+            "$ref": "#/$defs/visibility"
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S"
+          },
+          "url": {
+            "type": "string",
+            "format": "http-url"
+          }
+        }
+      }
+    },
+    "identifiers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "visibility",
+          "type",
+          "value",
+          "scope"
+        ],
+        "properties": {
+          "visibility": {
+            "$ref": "#/$defs/visibility"
+          },
+          "type": {
+            "enum": [
+              "doi",
+              "url",
+              "isbn",
+              "handle",
+              "other"
+            ]
+          },
+          "value": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S"
+          },
+          "scope": {
+            "enum": [
+              "work",
+              "version"
+            ]
+          }
+        }
+      }
+    },
+    "related": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "visibility",
+          "relation"
+        ],
+        "properties": {
+          "visibility": {
+            "$ref": "#/$defs/visibility"
+          },
+          "relation": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S"
+          },
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*(?![\\s\\S])",
+            "maxLength": 80
+          },
+          "url": {
+            "type": "string",
+            "format": "http-url"
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S"
+          }
+        },
+        "oneOf": [
+          {
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "required": [
+              "url"
+            ]
+          }
+        ]
+      }
+    },
+    "milestones": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "visibility",
+          "id",
+          "date",
+          "description",
+          "kind"
+        ],
+        "properties": {
+          "visibility": {
+            "$ref": "#/$defs/visibility"
+          },
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*(?![\\s\\S])",
+            "maxLength": 80
+          },
+          "date": {
+            "type": "string",
+            "format": "scholium-year"
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S"
+          },
+          "evidence_url": {
+            "type": "string",
+            "format": "http-url"
+          },
+          "version_identifier": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S"
+          },
+          "roles": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "\\S"
+            },
+            "minItems": 1,
+            "uniqueItems": true
+          },
+          "kind": {
+            "enum": [
+              "discovery",
+              "substantive-development",
+              "explanatory-development",
+              "verification",
+              "external-adoption",
+              "archival",
+              "administrative",
+              "other"
+            ]
+          },
+          "dissemination_id": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*(?![\\s\\S])",
+            "maxLength": 80
+          },
+          "reference": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S"
+          },
+          "reporting_reference": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S"
+          }
+        },
+        "if": {
+          "required": [
+            "reporting_reference"
+          ]
+        },
+        "then": {
+          "properties": {
+            "kind": {
+              "const": "administrative"
+            }
+          }
+        }
+      }
+    },
+    "validation": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "visibility",
+          "kind",
+          "status",
+          "scope"
+        ],
+        "properties": {
+          "visibility": {
+            "$ref": "#/$defs/visibility"
+          },
+          "kind": {
+            "enum": [
+              "peer-review",
+              "formal-verification",
+              "reproducibility",
+              "expert-assessment",
+              "other"
+            ]
+          },
+          "status": {
+            "enum": [
+              "claimed",
+              "verified",
+              "pending",
+              "not-applicable",
+              "unknown"
+            ]
+          },
+          "scope": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S"
+          },
+          "evidence_url": {
+            "type": "string",
+            "format": "http-url"
+          },
+          "reference": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S"
+          },
+          "date": {
+            "type": "string",
+            "format": "scholium-date"
+          },
+          "assessor": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S"
+          }
+        },
+        "if": {
+          "properties": {
+            "status": {
+              "const": "verified"
+            }
+          }
+        },
+        "then": {
+          "anyOf": [
+            {
+              "required": [
+                "evidence_url"
+              ]
+            },
+            {
+              "required": [
+                "reference"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "engagement": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "visibility",
+          "metric",
+          "source",
+          "observed_date",
+          "value"
+        ],
+        "properties": {
+          "visibility": {
+            "$ref": "#/$defs/visibility"
+          },
+          "metric": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S"
+          },
+          "source": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S"
+          },
+          "observed_date": {
+            "type": "string",
+            "format": "scholium-date"
+          },
+          "value": {
+            "type": "number",
+            "minimum": 0
+          },
+          "evidence_url": {
+            "type": "string",
+            "format": "http-url"
+          }
+        }
+      }
+    },
+    "lifecycle": {
+      "enum": [
+        "active",
+        "completed",
+        "dormant",
+        "archived",
+        "unknown"
+      ]
+    },
+    "bibliographic_authors": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*(?![\\s\\S])",
+        "maxLength": 80
+      },
+      "uniqueItems": true
+    },
+    "dissemination": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "kind",
+          "scope",
+          "visibility"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*(?![\\s\\S])",
+            "maxLength": 80
+          },
+          "kind": {
+            "enum": [
+              "public-release",
+              "preprint",
+              "journal-publication",
+              "archived-version",
+              "other"
+            ]
+          },
+          "scope": {
+            "enum": [
+              "work",
+              "version"
+            ]
+          },
+          "visibility": {
+            "$ref": "#/$defs/visibility"
+          },
+          "date": {
+            "type": "string",
+            "format": "scholium-year"
+          },
+          "first_public": {
+            "type": "boolean"
+          },
+          "evidence_url": {
+            "type": "string",
+            "format": "http-url"
+          },
+          "reference": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S"
+          },
+          "version_identifier": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S"
+          },
+          "bibliographic_authors": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*(?![\\s\\S])",
+              "maxLength": 80
+            },
+            "uniqueItems": true
+          },
+          "doi": {
+            "type": "string",
+            "format": "scholium-doi"
+          },
+          "url": {
+            "type": "string",
+            "format": "http-url"
+          },
+          "container_title": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S"
+          },
+          "publisher": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S"
+          },
+          "volume": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S"
+          },
+          "issue": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S"
+          },
+          "pages": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S"
+          }
+        },
+        "if": {
+          "required": [
+            "first_public"
+          ],
+          "properties": {
+            "first_public": {
+              "const": true
+            }
+          }
+        },
+        "then": {
+          "properties": {
+            "scope": {
+              "const": "work"
+            },
+            "kind": {
+              "enum": [
+                "public-release",
+                "preprint",
+                "journal-publication"
+              ]
+            }
+          },
+          "anyOf": [
+            {
+              "required": [
+                "evidence_url"
+              ]
+            },
+            {
+              "required": [
+                "reference"
+              ]
+            }
+          ]
+        }
+      }
+    }
+  },
+  "title": "Scholium contribution",
+  "anyOf": [
+    {
+      "required": [
+        "activities"
+      ]
+    },
+    {
+      "required": [
+        "activity_labels"
+      ],
+      "properties": {
+        "activity_labels": {
+          "minItems": 1
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "visibility": {
+      "enum": [
+        "public",
+        "private"
+      ]
+    }
+  }
+}

@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "scholium"
+version = "0.1.0"
+description = "Portable scholarly records, static sites, and reporting exports"
+requires-python = ">=3.11"
+dependencies = [
+    "Jinja2>=3.1,<4",
+    "jsonschema>=4.22,<5",
+    "markdown-it-py>=3,<5",
+    "PyYAML>=6,<7",
+]
+
+[project.optional-dependencies]
+test = ["pytest>=8,<10", "bibtexparser>=1.4,<2", "rispy>=0.9,<1"]
+
+[project.scripts]
+scholium = "scholium.cli:main"
+
+[tool.setuptools]
+packages = ["scholium", "scholium.templates", "scholium._schemas"]
+package-dir = {scholium = "src/scholium", "scholium._schemas" = "schemas"}
+
+[tool.setuptools.package-data]
+"scholium.templates" = ["*.html", "*.css"]
+"scholium._schemas" = ["v0.1/*.json"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

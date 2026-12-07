@@ -1,0 +1,20 @@
+schema_version: "0.1"
+id: origami-lab
+title: Origami Lab
+resource_type: experiment
+subtype: experimental-system
+record_state: listed
+lifecycle: active
+visibility: public
+activity_labels: [experimental-mathematics]
+tags: [computational-geometry, origami]
+contributors:
+  - id: thomas-sinclair
+    name: Thomas Sinclair
+    affiliation: Purdue University
+    roles: [Project coordination]
+summary: A browser playground and a headless TypeScript API for experimenting with constrained flat folds.
+links:
+  - label: Explore the project
+    url: https://github.com/tsincla-purdue/origami-lab
+    visibility: public

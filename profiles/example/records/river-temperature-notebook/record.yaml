@@ -1,0 +1,70 @@
+schema_version: "0.1"
+id: river-temperature-notebook
+title: "Shade & stream temperature: a field notebook"
+resource_type: paper
+subtype: journal-article
+record_state: listed
+lifecycle: completed
+visibility: public
+activities: [outreach]
+activity_labels: [field-methods]
+tags: [field-methods, stream-temperature]
+contributors:
+  - id: amelie-rivera
+    name: Amélie Rivera
+    personal_name:
+      given: Amélie
+      family: Rivera
+    roles: [Methodology, Writing – original draft]
+  - id: kai-okafor
+    name: Kai Okafor
+    roles: [Investigation, Data curation]
+  - id: rivermere-field-group
+    name: Rivermere Field and Monitoring Group
+    kind: organization
+    roles: [Writing – review & editing]
+bibliographic_authors: [rivermere-field-group, amelie-rivera]
+summary: A fictional comparison of temperatures at shaded and exposed sites along the same stream.
+dissemination:
+  - id: initial-preprint
+    kind: preprint
+    scope: work
+    visibility: public
+    date: 2025-12-15
+    first_public: true
+    reference: The fictional lab release log records that the preprint was the first public version.
+    version_identifier: preprint-1
+    url: https://example.org/rivermere/preprint-1
+  - id: field-notes-journal
+    kind: journal-publication
+    scope: version
+    visibility: public
+    date: 2026-01-01
+    version_identifier: field-notes-2-1
+    container_title: Rivermere Field Notes (fictional)
+    volume: "2"
+    issue: "1"
+    pages: 12–18
+    bibliographic_authors: [amelie-rivera, rivermere-field-group]
+    url: https://example.org/rivermere/field-notes-2-1
+    reference: Fictional journal issue and publication record.
+milestones:
+  - id: checked-notebook
+    kind: explanatory-development
+    date: 2026-06-20
+    description: Added the fictional field protocol used to check sensor placement.
+    visibility: public
+  - id: annotated-notebook
+    kind: explanatory-development
+    date: 2026-12-31
+    description: Added annotations explaining how the fictional notebook handles sensor drift.
+    visibility: public
+related:
+  - id: river-sensor-data
+    relation: uses data from
+    visibility: public
+validation:
+  - kind: reproducibility
+    status: claimed
+    scope: The example illustrates what a recorded reproducibility claim looks like.
+    visibility: public

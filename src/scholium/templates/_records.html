@@ -1,0 +1,22 @@
+{% macro cards(records) %}
+<ul class="records">
+  {% for record in records %}
+  <li>
+    {% set event = record.metadata | citation_event %}
+    <p class="classification">{{ record.metadata.resource_type | label }}{% if event and event.date %} · {{ event.date[:4] }}{% endif %}</p>
+    <h3><a href="{{ href(record_urls[record.id]) }}">{{ record.metadata.title }}</a></h3>
+    <p>{{ record.metadata.summary }}</p>
+  </li>
+  {% endfor %}
+</ul>
+{% endmacro %}
+{% macro listing(records) %}
+<ul class="listing">
+  {% for record in records %}
+  <li><a href="{{ href(record_urls[record.id]) }}">{{ record.metadata.title }}</a>
+    {% set event = record.metadata | citation_event %}
+    {% if event and event.date %}<time datetime="{{ event.date }}">{{ event.date }}</time>{% endif %}
+  </li>
+  {% endfor %}
+</ul>
+{% endmacro %}
