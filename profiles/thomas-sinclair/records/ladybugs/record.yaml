@@ -1,0 +1,38 @@
+schema_version: "0.1"
+id: ladybugs
+title: Ladybugs & Fireflies
+resource_type: interactive-resource
+subtype: mathematical-puzzle
+status: published
+visibility: public
+activity_labels: [mathematical-play]
+activities: [teaching]
+tags: [graph-theory, linear-algebra, mathematical-games]
+contributors:
+  - name: Thomas Sinclair
+    affiliation: Purdue University
+    roles: [Conceptualization, Software]
+summary: Find the fewest swarms that reproduce a pattern on a graph. Day mode allows any subset of vertices, while night mode allows only cliques.
+identifiers:
+  - type: url
+    value: https://www.math.purdue.edu/~tsincla/ladybugs/
+    scope: work
+    visibility: public
+links:
+  - label: Play Ladybugs & Fireflies
+    url: https://www.math.purdue.edu/~tsincla/ladybugs/
+    visibility: public
+  - label: Source repository
+    url: https://github.com/tsincla-purdue/ladybugs
+    visibility: public
+milestones:
+  - id: recovered-garden-source
+    date: 2026-11-17
+    description: Source recovered from the garden collection, as recorded in the Scholium founding specification. The first public release date is unknown.
+    evidence_url: https://github.com/tsincla-purdue/scholium-records/blob/04a1bb532220ab00ec69de5a2d93b26ce5b77d37/SCHOLIUM-SPEC.md#pilot
+    visibility: public
+validation:
+  - kind: peer-review
+    status: unknown
+    scope: Independent peer review of the mathematical design or software.
+    visibility: public

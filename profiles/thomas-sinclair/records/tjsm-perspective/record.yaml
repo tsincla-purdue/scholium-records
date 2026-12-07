@@ -1,0 +1,11 @@
+schema_version: "0.1"
+id: tjsm-perspective
+title: TJSM perspective
+resource_type: living-exposition
+status: draft
+visibility: private
+activities: [research]
+contributors:
+  - name: Thomas Sinclair
+    roles: [Draft record preparation]
+summary: Placeholder from the founding specification. The work and its contributors need provenance review.

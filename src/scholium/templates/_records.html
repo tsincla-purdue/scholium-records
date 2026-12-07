@@ -1,0 +1,20 @@
+{% macro cards(records) %}
+<ul class="records">
+  {% for record in records %}
+  <li>
+    <p class="classification">{{ record.metadata.resource_type | label }}{% if record.metadata.publication_date %} · {{ record.metadata.publication_date[:4] }}{% endif %}</p>
+    <h3><a href="{{ href(record_urls[record.id]) }}">{{ record.metadata.title }}</a></h3>
+    <p>{{ record.metadata.summary }}</p>
+  </li>
+  {% endfor %}
+</ul>
+{% endmacro %}
+{% macro listing(records) %}
+<ul class="listing">
+  {% for record in records %}
+  <li><a href="{{ href(record_urls[record.id]) }}">{{ record.metadata.title }}</a>
+    {% if record.metadata.publication_date %}<time datetime="{{ record.metadata.publication_date }}">{{ record.metadata.publication_date }}</time>{% endif %}
+  </li>
+  {% endfor %}
+</ul>
+{% endmacro %}

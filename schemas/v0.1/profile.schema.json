@@ -1,0 +1,106 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "id",
+    "name",
+    "title",
+    "description"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "0.1"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*(?![\\s\\S])",
+      "maxLength": 80
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S"
+    },
+    "description": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S"
+    },
+    "affiliation": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S"
+    },
+    "cv_url": {
+      "type": "string",
+      "format": "http-url"
+    },
+    "site_url": {
+      "type": "string",
+      "format": "http-url"
+    },
+    "links": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "visibility",
+          "label",
+          "url"
+        ],
+        "properties": {
+          "visibility": {
+            "$ref": "#/$defs/visibility"
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S"
+          },
+          "url": {
+            "type": "string",
+            "format": "http-url"
+          }
+        }
+      }
+    },
+    "activity_mapping": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*(?![\\s\\S])",
+        "maxLength": 80
+      },
+      "additionalProperties": {
+        "type": "array",
+        "items": {
+          "enum": [
+            "research",
+            "teaching",
+            "service",
+            "outreach"
+          ]
+        },
+        "minItems": 1,
+        "uniqueItems": true
+      }
+    }
+  },
+  "title": "Scholium profile",
+  "$defs": {
+    "visibility": {
+      "enum": [
+        "public",
+        "private"
+      ]
+    }
+  }
+}

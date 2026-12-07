@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block metadata %}
+  {% if canonical %}<link rel="canonical" href="{{ canonical }}">{% endif %}
+  <script type="application/ld+json">{{ jsonld | tojson }}</script>
+{% endblock %}
+{% block content %}
+<article>
+  <header class="page-heading">
+    <p class="classification"><a href="{{ href('/types/') }}#type-{{ data.resource_type }}">{{ data.resource_type | label }}</a>
+    {% if data.publication_date %} · <time datetime="{{ data.publication_date }}">{{ data.publication_date }}</time>{% endif %}</p>
+    <h1>{{ data.title }}</h1>
+    <p class="summary">{{ data.summary }}</p>
+    {% if data.links %}
+    <ul class="action-links">
+      {% for link in data.links %}<li><a href="{{ link.url }}">{{ link.label }}</a></li>{% endfor %}
+    </ul>
+    {% endif %}
+  </header>
+  <section class="narrative" aria-label="Significance">{{ narrative }}</section>
+  <section><h2>Contributors</h2>
+    <ul class="listing">
+      {% for person in data.contributors %}
+      <li><strong>{{ person.name }}</strong>{% if person.affiliation %} · {{ person.affiliation }}{% endif %}
+        {% if person.orcid %} · <a href="https://orcid.org/{{ person.orcid }}">ORCID for {{ person.name }}</a>{% endif %}
+        <br>{{ person.roles | join(', ') }}
+      </li>
+      {% endfor %}
+    </ul>
+    <p>Activities · {{ data.activities | join(', ') }}</p>
+    {% if data.tags %}<p>Tags · {% for tag in data.tags %}<a href="{{ href('/tags/') }}#tag-{{ tag }}">{{ tag | label }}</a>{% if not loop.last %}, {% endif %}{% endfor %}</p>{% endif %}
+  </section>
+  {% if milestones %}
+  <section><h2>Milestones</h2>
+    <ol class="timeline">{% for item in milestones %}
+      <li id="milestone-{{ item.id }}"><time datetime="{{ item.date }}">{{ item.date }}</time>
+        <p>{{ item.description }}{% if item.evidence_url %} <a href="{{ item.evidence_url }}">Milestone source</a>{% endif %}</p>
+        {% if item.version_identifier %}<p>Version · {{ item.version_identifier }}</p>{% endif %}
+        {% if item.roles %}<p>Roles · {{ item.roles | join(', ') }}</p>{% endif %}
+      </li>
+    {% endfor %}</ol>
+  </section>
+  {% endif %}
+  {% if data.validation %}
+  <section><h2>Validation</h2>
+    <ul class="listing">{% for item in data.validation %}
+      <li><strong>{{ item.kind | label }} · {{ item.status | label }}</strong>
+        <p>{{ item.scope }}{% if item.assessor %} · {{ item.assessor }}{% endif %}{% if item.date %} · <time datetime="{{ item.date }}">{{ item.date }}</time>{% endif %}</p>
+        {% if item.reference %}<p>{{ item.reference }}</p>{% endif %}
+        {% if item.evidence_url %}<a href="{{ item.evidence_url }}">Validation evidence</a>{% endif %}
+      </li>
+    {% endfor %}</ul>
+  </section>
+  {% endif %}
+  {% if data.engagement %}
+  <section><h2>Engagement observations</h2>
+    <ul class="listing">{% for item in data.engagement %}
+      <li>{{ item.metric }} · {{ item.value }} · {{ item.source }} · <time datetime="{{ item.observed_date }}">{{ item.observed_date }}</time>
+        {% if item.evidence_url %} · <a href="{{ item.evidence_url }}">Observation source</a>{% endif %}
+      </li>
+    {% endfor %}</ul>
+  </section>
+  {% endif %}
+  {% if data.related %}
+  <section><h2>Related contributions</h2>
+    <ul class="listing">{% for item in data.related %}
+      <li>{{ item.relation }} · {% if item.id %}<a href="{{ href(record_urls[item.id]) }}">{{ record_titles[item.id] }}</a>
+      {% else %}<a href="{{ item.url }}">{{ item.label or item.url }}</a>{% endif %}</li>
+    {% endfor %}</ul>
+  </section>
+  {% endif %}
+  <section><h2>Citation</h2>
+    <p>{{ citation }}</p>
+    <p class="identifier">Record ID <code>{{ identifier }}</code></p>
+  </section>
+</article>
+{% endblock %}

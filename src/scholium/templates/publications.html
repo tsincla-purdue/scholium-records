@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% from "_records.html" import listing with context %}
+{% block content %}
+<header class="page-heading">
+  <h1>{{ title }}</h1>
+  <p>Papers and essays from this profile.</p>
+</header>
+{% if records %}{{ listing(records) }}{% else %}<p>No public papers or essays are recorded here yet.</p>{% endif %}
+{% if profile.cv_url %}<p><a href="{{ profile.cv_url }}">See the university CV</a> for the conventional record.</p>{% endif %}
+{% endblock %}

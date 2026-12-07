@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% from "_records.html" import cards with context %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<header class="hero">
+  {% if profile.affiliation %}<p class="classification">{{ profile.affiliation }}</p>{% endif %}
+  <h1>{{ profile.title }}</h1>
+  <p>{{ profile.description }}</p>
+</header>
+{% if records %}
+<section>
+  <h2>Explore contributions</h2>
+  {{ cards(records) }}
+</section>
+{% elif not ongoing %}
+<p>No public contributions yet.</p>
+{% endif %}
+{% if ongoing %}
+<section>
+  <h2>Ongoing investigations</h2>
+  {{ cards(ongoing) }}
+</section>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,7 @@
+schema_version: "0.1"
+id: example
+name: Rivermere Open Lab
+title: Rivermere Open Lab
+description: A fictional example profile for collaborators documenting environmental fieldwork.
+activity_mapping:
+  field-methods: [research, teaching]

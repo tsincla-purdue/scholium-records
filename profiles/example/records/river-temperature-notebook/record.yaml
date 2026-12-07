@@ -1,0 +1,39 @@
+schema_version: "0.1"
+id: river-temperature-notebook
+title: "Shade & stream temperature: a field notebook"
+resource_type: paper
+subtype: journal-article
+container_title: Rivermere Field Notes (fictional)
+volume: "2"
+issue: "1"
+pages: 12–18
+status: published
+visibility: public
+activities: [outreach]
+activity_labels: [field-methods]
+tags: [field-methods, stream-temperature]
+contributors:
+  - name: Amélie Rivera
+    roles: [Methodology, Writing – original draft]
+  - name: Kai Okafor
+    roles: [Investigation, Data curation]
+summary: A fictional comparison of temperatures at shaded and exposed sites along the same stream.
+publication_date: 2026-01-01
+milestones:
+  - id: checked-notebook
+    date: 2026-06-20
+    description: Added the fictional field protocol used to check sensor placement.
+    visibility: public
+  - id: annotated-notebook
+    date: 2026-12-31
+    description: Added annotations to the fictional field notebook.
+    visibility: public
+related:
+  - id: river-sensor-data
+    relation: uses data from
+    visibility: public
+validation:
+  - kind: reproducibility
+    status: claimed
+    scope: The example illustrates what a recorded reproducibility claim looks like.
+    visibility: public

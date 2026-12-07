@@ -1,0 +1,17 @@
+schema_version: "0.1"
+id: river-sensor-data
+title: Rivermere sensor readings
+resource_type: dataset
+status: published
+visibility: public
+activities: [research]
+contributors:
+  - name: Kai Okafor
+    roles: [Data curation]
+summary: Fictional stream temperature observations used in the Rivermere example.
+publication_date: "2025"
+tags: [stream-temperature]
+related:
+  - id: river-temperature-notebook
+    relation: informs
+    visibility: public
