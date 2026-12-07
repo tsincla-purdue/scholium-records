@@ -4,10 +4,10 @@ title: Ladybugs & Fireflies
 resource_type: interactive-resource
 subtype: mathematical-puzzle
 record_state: listed
-lifecycle: unknown
+lifecycle: active
 visibility: public
 activity_labels: [mathematical-play]
-activities: [teaching]
+activities: [research, teaching, outreach]
 tags: [graph-theory, linear-algebra, mathematical-games]
 contributors:
   - id: thomas-sinclair
