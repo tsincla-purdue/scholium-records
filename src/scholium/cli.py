@@ -5,9 +5,10 @@ from pathlib import Path
 import sys
 
 from .exports import citation_export, csv_export, json_export
+from .institutional import ADAPTERS, institutional_bundle
 from .model import InputError, load_profile
 from .output import write_file
-from .reporting import ADAPTERS, Window, annual_report, institutional_bundle
+from .reporting import Window, annual_report
 from .site import build_site
 
 FORMATS = ("ris", "bibtex", "json", "csv", "annual-report", *ADAPTERS)

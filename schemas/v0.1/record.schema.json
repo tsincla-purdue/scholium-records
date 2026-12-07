@@ -8,9 +8,10 @@
     "title",
     "summary",
     "resource_type",
-    "status",
+    "record_state",
     "visibility",
-    "contributors"
+    "contributors",
+    "lifecycle"
   ],
   "properties": {
     "schema_version": {
@@ -52,15 +53,12 @@
       "minLength": 1,
       "pattern": "\\S"
     },
-    "status": {
+    "record_state": {
       "enum": [
         "draft",
-        "published",
+        "listed",
         "withdrawn"
       ]
-    },
-    "ongoing": {
-      "type": "boolean"
     },
     "visibility": {
       "$ref": "#/$defs/visibility"
@@ -102,10 +100,16 @@
         "type": "object",
         "additionalProperties": false,
         "required": [
+          "id",
           "name",
           "roles"
         ],
         "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*(?![\\s\\S])",
+            "maxLength": 80
+          },
           "name": {
             "type": "string",
             "minLength": 1,
@@ -129,6 +133,59 @@
             },
             "minItems": 1,
             "uniqueItems": true
+          },
+          "kind": {
+            "enum": [
+              "person",
+              "organization"
+            ]
+          },
+          "personal_name": {
+            "type": "object",
+            "required": [
+              "given",
+              "family"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "given": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "\\S"
+              },
+              "family": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "\\S"
+              },
+              "particle": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "\\S"
+              },
+              "suffix": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "\\S"
+              }
+            }
+          }
+        },
+        "if": {
+          "required": [
+            "kind"
+          ],
+          "properties": {
+            "kind": {
+              "const": "organization"
+            }
+          }
+        },
+        "then": {
+          "not": {
+            "required": [
+              "personal_name"
+            ]
           }
         }
       },
@@ -136,10 +193,6 @@
       "uniqueItems": true
     },
     "inception_date": {
-      "type": "string",
-      "format": "scholium-year"
-    },
-    "publication_date": {
       "type": "string",
       "format": "scholium-year"
     },
@@ -263,7 +316,8 @@
           "visibility",
           "id",
           "date",
-          "description"
+          "description",
+          "kind"
         ],
         "properties": {
           "visibility": {
@@ -276,7 +330,7 @@
           },
           "date": {
             "type": "string",
-            "format": "scholium-date"
+            "format": "scholium-year"
           },
           "description": {
             "type": "string",
@@ -301,6 +355,45 @@
             },
             "minItems": 1,
             "uniqueItems": true
+          },
+          "kind": {
+            "enum": [
+              "discovery",
+              "substantive-development",
+              "explanatory-development",
+              "verification",
+              "external-adoption",
+              "archival",
+              "administrative",
+              "other"
+            ]
+          },
+          "dissemination_id": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*(?![\\s\\S])",
+            "maxLength": 80
+          },
+          "reference": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S"
+          },
+          "reporting_reference": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S"
+          }
+        },
+        "if": {
+          "required": [
+            "reporting_reference"
+          ]
+        },
+        "then": {
+          "properties": {
+            "kind": {
+              "const": "administrative"
+            }
           }
         }
       }
@@ -426,30 +519,160 @@
         }
       }
     },
-    "container_title": {
-      "type": "string",
-      "minLength": 1,
-      "pattern": "\\S"
+    "lifecycle": {
+      "enum": [
+        "active",
+        "completed",
+        "dormant",
+        "archived",
+        "unknown"
+      ]
     },
-    "publisher": {
-      "type": "string",
-      "minLength": 1,
-      "pattern": "\\S"
+    "bibliographic_authors": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*(?![\\s\\S])",
+        "maxLength": 80
+      },
+      "uniqueItems": true
     },
-    "volume": {
-      "type": "string",
-      "minLength": 1,
-      "pattern": "\\S"
-    },
-    "issue": {
-      "type": "string",
-      "minLength": 1,
-      "pattern": "\\S"
-    },
-    "pages": {
-      "type": "string",
-      "minLength": 1,
-      "pattern": "\\S"
+    "dissemination": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "kind",
+          "scope",
+          "visibility"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*(?![\\s\\S])",
+            "maxLength": 80
+          },
+          "kind": {
+            "enum": [
+              "public-release",
+              "preprint",
+              "journal-publication",
+              "archived-version",
+              "other"
+            ]
+          },
+          "scope": {
+            "enum": [
+              "work",
+              "version"
+            ]
+          },
+          "visibility": {
+            "$ref": "#/$defs/visibility"
+          },
+          "date": {
+            "type": "string",
+            "format": "scholium-year"
+          },
+          "first_public": {
+            "type": "boolean"
+          },
+          "evidence_url": {
+            "type": "string",
+            "format": "http-url"
+          },
+          "reference": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S"
+          },
+          "version_identifier": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S"
+          },
+          "bibliographic_authors": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*(?![\\s\\S])",
+              "maxLength": 80
+            },
+            "uniqueItems": true
+          },
+          "doi": {
+            "type": "string",
+            "format": "scholium-doi"
+          },
+          "url": {
+            "type": "string",
+            "format": "http-url"
+          },
+          "container_title": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S"
+          },
+          "publisher": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S"
+          },
+          "volume": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S"
+          },
+          "issue": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S"
+          },
+          "pages": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S"
+          }
+        },
+        "if": {
+          "required": [
+            "first_public"
+          ],
+          "properties": {
+            "first_public": {
+              "const": true
+            }
+          }
+        },
+        "then": {
+          "properties": {
+            "scope": {
+              "const": "work"
+            },
+            "kind": {
+              "enum": [
+                "public-release",
+                "preprint",
+                "journal-publication"
+              ]
+            }
+          },
+          "anyOf": [
+            {
+              "required": [
+                "evidence_url"
+              ]
+            },
+            {
+              "required": [
+                "reference"
+              ]
+            }
+          ]
+        }
+      }
     }
   },
   "title": "Scholium contribution",

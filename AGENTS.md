@@ -1,14 +1,18 @@
 # Scholium repository guidance
 
-- Keep the importable package, schemas, templates, and CLI independent of
-  individual profiles. Use the existing profile layout for pilot content.
-- Preserve source provenance. Record unknown dates, identifiers, roles,
-  engagement, and validation honestly. A source recovery, artifact build, or
-  play-session certificate does not imply public release or independent review.
-- Edit the canonical YAML and Markdown or the versioned schemas. Rebuild
-  outputs locally under ignored `build/`. Keep drafts and private evidence
-  out of public artifacts. Never put private student information in this repo.
-- Use `python -m pytest` and build both checked-in profiles before review.
-  Report the checks actually run and any unresolved verification.
-- Leave external projects and Purdue sites untouched. Ask the owner before
-  deployment, DOI registration, or institutional import.
+- Keep the engine, schema, generic templates, and CLI independent of pilot
+  profiles. Keep personal or presentation-only material outside
+  **records/**. Treat profile data as input, with only its selected public
+  projection reaching public rendering and exports.
+- Preserve source provenance and record, milestone, contributor, and
+  dissemination IDs. A dated snapshot or recovered file is archival evidence.
+  A first-public assertion must trace to evidence for first availability.
+- Preserve explicit contributor roles and ordered bibliographic authorship.
+  Verify that a typed event represents either development, dissemination,
+  archival activity, or another documented action before counting it.
+- Edit the canonical YAML, Markdown, or versioned schemas. Rebuild under
+  ignored **build/**. Keep private student information and private reports
+  out of the repository and CI artifacts.
+- Run the tests and build both profiles. Report actual checks and unresolved
+  institutional verification. Leave the affected PR open for maintainer
+  review and preserve the university-hosted site and other repositories.

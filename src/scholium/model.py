@@ -15,7 +15,17 @@ import yaml
 
 SCHEMA_VERSION = "0.1"
 ACTIVITIES = ("research", "teaching", "service", "outreach")
-EVIDENCE_FIELDS = ("links", "identifiers", "related", "milestones", "validation", "engagement")
+EVIDENCE_FIELDS = (
+    "links", "identifiers", "related", "dissemination", "milestones", "validation", "engagement",
+)
+PUBLIC_DISSEMINATION = frozenset({"public-release", "preprint", "journal-publication"})
+OBSOLETE_FIELDS = {
+    "status": "use record_state (draft, listed, withdrawn) and choose lifecycle independently",
+    "ongoing": "choose an explicit lifecycle such as active",
+    "publication_date": "add a typed dissemination event with an evidenced date or omit its date",
+    **{key: f"move {key} to the relevant dissemination event"
+       for key in ("container_title", "publisher", "volume", "issue", "pages")},
+}
 DOI = re.compile(r"10\.[0-9]{4,}/[^\s<>]+", re.ASCII)
 SLUG = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
 WINDOWS_RESERVED = {"con", "prn", "aux", "nul"} | {
@@ -85,6 +95,19 @@ def is_date_or_year(value):
     return is_date(value)
 
 
+@formats.checks("scholium-doi")
+def is_doi(value):
+    return not isinstance(value, str) or bool(DOI.fullmatch(value))
+
+
+def date_bounds(value):
+    """Return the inclusive range described by a validated ISO date or year."""
+    if len(value) == 4:
+        return date(int(value), 1, 1), date(int(value), 12, 31)
+    day = date.fromisoformat(value)
+    return day, day
+
+
 @formats.checks("orcid")
 def is_orcid(value):
     if not isinstance(value, str):
@@ -119,7 +142,7 @@ class Profile:
     def select(self, *, include_private=False):
         visible = {
             record.id for record in self.records
-            if record.metadata["status"] == "published"
+            if record.metadata["record_state"] == "listed"
             and (include_private or record.metadata["visibility"] == "public")
         }
         records = []
@@ -138,6 +161,10 @@ class Profile:
                     relation for relation in data["related"]
                     if "id" not in relation or relation["id"] in visible
                 ]
+            events = {event["id"] for event in data.get("dissemination", [])}
+            for milestone in data.get("milestones", []):
+                if "dissemination_id" in milestone and milestone["dissemination_id"] not in events:
+                    del milestone["dissemination_id"]
             records.append(Record(data, record.narrative))
         metadata = deepcopy(self.metadata)
         if "links" in metadata:
@@ -163,12 +190,18 @@ def read_source(path):
         raise InputError(f"{path}: expected valid UTF-8") from exc
 
 
-def load_yaml(path, schema):
+def load_yaml(path, schema, *, obsolete_fields=None):
     try:
         data = yaml.load(read_source(path), Loader=RecordLoader)
     except (yaml.YAMLError, RecursionError) as exc:
         raise InputError(f"{path}: invalid YAML\n{exc}") from exc
     problems = []
+    if obsolete_fields and isinstance(data, dict):
+        for field, guidance in obsolete_fields.items():
+            if field in data:
+                problems.append(f"{path}:$.{field}: obsolete field; {guidance}")
+    if problems:
+        raise InputError("\n".join(problems))
     for error in sorted(schema.iter_errors(data), key=lambda error: error.json_path):
         problems.append(f"{path}:{error.json_path}: {error.message}")
     if problems:
@@ -189,26 +222,65 @@ def validate_record(path, data, activity_mapping):
         activities.update(activity_mapping[label])
     data["activities"] = [activity for activity in ACTIVITIES if activity in activities]
 
-    first = data.get("inception_date")
-    published = data.get("publication_date")
-    if first and published:
-        precision = min(len(first), len(published))
-        if first[:precision] > published[:precision]:
-            raise InputError(f"{path}:$.publication_date: precedes inception")
-    milestone_ids = set()
-    for index, milestone in enumerate(data.get("milestones", [])):
-        mid = milestone["id"]
-        if mid in milestone_ids:
-            raise InputError(f"{path}:$.milestones[{index}].id: duplicate ID {mid!r}")
-        milestone_ids.add(mid)
+    validate_events_and_authors(path, data)
     for index, identifier in enumerate(data.get("identifiers", [])):
         kind, value = identifier["type"], identifier["value"]
-        if (kind == "doi" and not DOI.fullmatch(value)) or (kind == "url" and not formats.conforms(value, "http-url")):
+        if (kind == "doi" and not is_doi(value)) or (kind == "url" and not formats.conforms(value, "http-url")):
             raise InputError(f"{path}:$.identifiers[{index}].value: invalid {kind}")
     for index, observation in enumerate(data.get("engagement", [])):
         value = observation["value"]
         if isinstance(value, float) and not math.isfinite(value):
             raise InputError(f"{path}:$.engagement[{index}].value: expected a finite number")
+
+
+def validate_events_and_authors(path, data):
+    contributor_ids = validate_unique_ids(path, data, "contributors")
+    event_ids = validate_unique_ids(path, data, "dissemination")
+    validate_unique_ids(path, data, "milestones")
+    events = data.get("dissemination", [])
+    milestones = data.get("milestones", [])
+    validate_author_references(path, "$", data, contributor_ids)
+    inception = data.get("inception_date")
+    first_public = None
+    for index, event in enumerate(events):
+        location = f"$.dissemination[{index}]"
+        validate_author_references(path, location, event, contributor_ids)
+        if event.get("first_public"):
+            if first_public is not None:
+                raise InputError(f"{path}:{location}.first_public: only one supported first-public event is allowed")
+            first_public = event
+    if first_public and "date" in first_public:
+        first_date, _ = date_bounds(first_public["date"])
+        for index, event in enumerate(events):
+            if (event["scope"] == "work" and event["kind"] in PUBLIC_DISSEMINATION
+                    and "date" in event and date_bounds(event["date"])[1] < first_date):
+                raise InputError(
+                    f"{path}:$.dissemination[{index}].date: precedes the asserted first-public event"
+                )
+    for field, items in (("dissemination", events), ("milestones", milestones)):
+        for index, item in enumerate(items):
+            if inception and "date" in item and date_bounds(item["date"])[1] < date_bounds(inception)[0]:
+                raise InputError(f"{path}:$.{field}[{index}].date: precedes inception")
+    for index, milestone in enumerate(milestones):
+        event_id = milestone.get("dissemination_id")
+        if event_id is not None and event_id not in event_ids:
+            raise InputError(f"{path}:$.milestones[{index}].dissemination_id: unknown event {event_id!r}")
+
+
+def validate_unique_ids(path, data, field):
+    seen = set()
+    for index, item in enumerate(data.get(field, [])):
+        item_id = item["id"]
+        if item_id in seen:
+            raise InputError(f"{path}:$.{field}[{index}].id: duplicate ID {item_id!r}")
+        seen.add(item_id)
+    return seen
+
+
+def validate_author_references(path, location, data, contributor_ids):
+    for index, author_id in enumerate(data.get("bibliographic_authors", [])):
+        if author_id not in contributor_ids:
+            raise InputError(f"{path}:{location}.bibliographic_authors[{index}]: unknown contributor {author_id!r}")
 
 
 def load_profile(root: Path):
@@ -232,7 +304,7 @@ def load_profile(root: Path):
             continue
         source = folder / "record.yaml"
         try:
-            data = load_yaml(source, schema)
+            data = load_yaml(source, schema, obsolete_fields=OBSOLETE_FIELDS)
             validate_record(source, data, activity_mapping)
             narrative = read_source(folder / "index.md")
             if not narrative.strip():

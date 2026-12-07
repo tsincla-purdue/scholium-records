@@ -1,20 +1,33 @@
-"""Annual event accounting and conservative institutional candidate bundles."""
+"""Annual event accounting and human-readable evidence for a reporting window."""
 
+from collections import Counter
 from dataclasses import dataclass
 from datetime import date
 from html import escape
 import re
 
-from .exports import citation_export, citation_type, single_line
-from .metadata import work_doi, work_url
-from .model import ACTIVITIES, InputError, formats
-from .output import generated_directory, json_text, write_text
+from .exports import single_line
+from .metadata import (
+    BIBLIOGRAPHIC_CONTEXT, bibliographic_authors, first_public_event, work_dissemination, work_url,
+)
+from .model import ACTIVITIES, InputError, Record, date_bounds, formats
+from .narrative import narrative_html
 
-ADAPTERS = {
-    "elements": ("Symplectic Elements", "ris", "ris"),
-    "faculty-success": ("Watermark Faculty Success", "bibtex", "bib"),
+SUBSTANTIVE = frozenset({"discovery", "substantive-development", "explanatory-development"})
+RECORD_KEEPING = frozenset({"archival", "administrative"})
+ACTIVITY_LABELS = {
+    "new": "Newly made public",
+    "development": "Substantively developed",
+    "other": "Other documented activity",
+    "review": "Needs date or classification review",
 }
-CHECK_STATUS = "unverified-institutional-import"
+DATE_LABELS = {
+    "in-period": "In period",
+    "before": "Historical context",
+    "after": "After the reporting window",
+    "unknown": "Date unknown",
+    "ambiguous": "Date precision does not resolve the reporting window",
+}
 
 
 @dataclass(frozen=True)
@@ -33,21 +46,91 @@ class Window:
             raise InputError("provide --year or an ordered --start-date and --end-date in YYYY-MM-DD format")
         return cls(date.fromisoformat(start), date.fromisoformat(end))
 
-    def publication(self, value):
+    def timing(self, value):
         if value is None:
             return "unknown"
-        if len(value) == 4:
-            first, last = date(int(value), 1, 1), date(int(value), 12, 31)
-        else:
-            first = last = date.fromisoformat(value)
+        first, last = date_bounds(value)
+        if last < self.start:
+            return "before"
+        if first > self.end:
+            return "after"
         if self.start <= first and last <= self.end:
             return "in-period"
-        if first <= self.end and last >= self.start:
-            return "ambiguous"
-        return "outside-period"
+        return "ambiguous"
 
-    def includes(self, value):
-        return self.start <= date.fromisoformat(value) <= self.end
+    def description(self):
+        return f"Reporting window: {self.start.isoformat()} through {self.end.isoformat()} (inclusive)."
+
+
+@dataclass(frozen=True)
+class Activity:
+    field: str
+    data: dict
+    date: str | None
+    timing: str
+
+
+@dataclass(frozen=True)
+class WorkActivity:
+    record: Record
+    category: str
+    events: tuple[Activity, ...]
+    review: tuple[str, ...]
+    previously_available: bool
+    prior_reporting: bool
+    record_keeping_only: bool
+
+
+def assess_work(record, window):
+    data = record.metadata
+    events = []
+    for field in ("dissemination", "milestones", "validation", "engagement"):
+        for item in data.get(field, []):
+            value = item.get("observed_date" if field == "engagement" else "date")
+            events.append(Activity(field, item, value, window.timing(value)))
+    events.sort(key=lambda event: (event.date is None, event.date or "", event.field, event.data.get("id", "")))
+    dated = [event for event in events if event.timing == "in-period"]
+    first = first_public_event(data)
+    first_timing = window.timing(first.get("date")) if first else None
+    public = work_dissemination(data)
+    previous = any(window.timing(event.get("date")) == "before" for event in public)
+    review = []
+    if not first and (not public or any(window.timing(event.get("date")) in {"in-period", "unknown", "ambiguous"}
+                                          for event in public)):
+        review.append("First public dissemination is unconfirmed. Establish its date and provenance if available.")
+    for event in events:
+        item = event.data
+        if event.timing == "ambiguous":
+            review.append(f'{event_label(event)} [{item.get("id", event.date)}] needs a more precise date.')
+        if event.field == "dissemination" and event.timing == "unknown":
+            review.append(f'Dissemination event {item["id"]} needs a date.')
+        if event.field == "milestones" and item["kind"] == "other" and event.timing in {"in-period", "ambiguous"}:
+            review.append(f'Milestone {item["id"]} needs classification.')
+
+    if first_timing == "in-period":
+        category = "new"
+    elif any(event.field == "milestones" and event.data["kind"] in SUBSTANTIVE for event in dated):
+        category = "development"
+    elif any(event.field != "milestones" or event.data["kind"] != "other" for event in dated):
+        category = "other"
+    elif review:
+        category = "review"
+    else:
+        return None
+
+    classified = [event for event in dated if event.field != "milestones" or event.data["kind"] != "other"]
+    record_keeping_only = bool(classified) and all(
+        event.field == "milestones" and event.data["kind"] in RECORD_KEEPING for event in classified
+    )
+    prior_reporting = any(
+        event.field == "milestones" and event.timing == "before" and event.data.get("reporting_reference")
+        for event in events
+    )
+    return WorkActivity(record, category, tuple(events), tuple(review), previous, prior_reporting, record_keeping_only)
+
+
+def assess_profile(profile, window):
+    return [work for record in profile.records if (work := assess_work(record, window))]
 
 
 def md(value):
@@ -59,174 +142,167 @@ def md_link(label, url):
     return f"[{md(label)}](<{url.replace('<', '%3C').replace('>', '%3E')}>)"
 
 
-def annual_report(profile, window, *, include_private=False):
-    by_activity = {activity: [] for activity in ACTIVITIES}
-    review = []
-    first_count = updated_count = 0
-    for record in profile.records:
-        data = record.metadata
-        publication = window.publication(data.get("publication_date"))
-        milestones = sorted((item for item in data.get("milestones", []) if window.includes(item["date"])),
-                            key=lambda item: (item["date"], item["id"]))
-        if publication == "in-period":
-            first_count += 1
-            label = "First published in period"
-        elif milestones:
-            updated_count += 1
-            label = "Updated in period (documented milestone)"
-        elif publication in {"unknown", "ambiguous"}:
-            review.append((record, publication))
-            continue
-        else:
-            continue
-        by_activity[data["activities"][0]].append((record, label, milestones))
+def labeled(value):
+    return value.replace("-", " ")
 
+
+def date_text(value):
+    if value is None:
+        return "unknown"
+    precision = "year precision" if len(value) == 4 else "day precision"
+    return f"{value} ({precision})"
+
+
+def author_text(authors):
+    if authors is None:
+        return "unspecified"
+    if not authors:
+        return "explicitly none"
+    return md("; ".join(
+        f'{person["name"]} ({person["id"]}, organization)' if person.get("kind") == "organization"
+        else f'{person["name"]} ({person["id"]})'
+        for person in authors
+    ))
+
+
+def event_label(event):
+    if event.field == "engagement":
+        return f'Engagement observation · {event.data["metric"]}'
+    section = {"milestones": "Milestone", "validation": "Validation", "dissemination": "Dissemination"}
+    return f'{section[event.field]} · {labeled(event.data["kind"])}'
+
+
+def event_line(event, data):
+    item = event.data
+    details = [DATE_LABELS[event.timing], date_text(event.date)]
+    if "id" in item:
+        details.append(f'ID {item["id"]}')
+    if event.field == "dissemination":
+        details.append(f'{item["scope"]} scope')
+        if item.get("first_public"):
+            details.append("asserted first public dissemination")
+        elif item.get("first_public") is False:
+            details.append("documented as a subsequent dissemination")
+        details.extend(f'{field.replace("_", " ")} {item[field]}' for field in BIBLIOGRAPHIC_CONTEXT if field in item)
+        if "doi" in item:
+            details.append(f'DOI {item["doi"]}')
+    elif event.field == "milestones":
+        details.append(item["description"])
+        if "roles" in item:
+            details.append(f'roles {", ".join(item["roles"])}')
+        if "dissemination_id" in item:
+            details.append(f'related dissemination {item["dissemination_id"]}')
+        if "reporting_reference" in item:
+            details.append(f'prior reporting reference {item["reporting_reference"]}')
+    elif event.field == "validation":
+        details.extend([item["status"], f'scope {item["scope"]}'])
+        if "assessor" in item:
+            details.append(f'assessor {item["assessor"]}')
+    else:
+        details.extend([f'value {item["value"]}', f'source {item["source"]}'])
+    for field, name in (("version_identifier", "version"), ("reference", "reference")):
+        if field in item:
+            details.append(f"{name} {item[field]}")
+
+    rendered = [md(detail) for detail in details]
+    if event.field == "dissemination":
+        rendered.append("Bibliographic authors: " + author_text(bibliographic_authors(data, item)))
+    for field, label in (("evidence_url", "evidence"), ("url", "artifact")):
+        if field in item:
+            rendered.append(md_link(label, item[field]))
+    return f"- **{md(event_label(event))}** · " + " · ".join(rendered)
+
+
+def work_details(profile, work, manual_reasons=()):
+    record = work.record
+    data = record.metadata
+    labels = ", ".join(data.get("activity_labels", [])) or "none assigned"
+    first = first_public_event(data)
+    first_date = date_text(first.get("date")) if first else "unknown or unconfirmed"
     lines = [
-        f'# {md(profile.metadata["name"])} — scholarly activity',
-        "",
-        f"Reporting window: {window.start.isoformat()} through {window.end.isoformat()} (inclusive).",
-        "",
+        f'### {md(data["title"])}', "",
+        f"- Record: {md(profile.identifier(record))}",
+        f'- Resource type: {md(data["resource_type"])}' + (f' · {md(data["subtype"])}' if "subtype" in data else ""),
+        f'- Lifecycle: {md(data["lifecycle"])}',
+        f'- Activities: {md(", ".join(data["activities"]))}',
+        f"- Profile activity labels: {md(labels)}",
+        f"- Reporting-window rationale: {ACTIVITY_LABELS[work.category]}"
+        + (" · archival or administrative activity only" if work.record_keeping_only else ""),
+        f'- Inception: {date_text(data.get("inception_date"))}',
+        f"- First public dissemination: {first_date}",
+        f"- Work-level bibliographic authors: {author_text(bibliographic_authors(data))}",
     ]
+    if work.previously_available:
+        lines.append("- A work-level dissemination predates this window. Check prior institutional records before entering again.")
+    if manual_reasons:
+        lines.extend(["", "**Manual-entry rationale**", ""])
+        lines.extend(f"- {md(reason)}" for reason in manual_reasons)
+    if work.review:
+        lines.extend(["", "**Needs review**", ""])
+        lines.extend(f"- {md(reason)}" for reason in work.review)
+
+    lines.extend(["", "**Summary**", "", md(data["summary"]), "", "**Significance**", "",
+                  narrative_html(record.narrative, heading_offset=2), "", "**Contributors and roles**", ""])
+    for person in data["contributors"]:
+        details = [f'{person["name"]} ({person["id"]})', ", ".join(person["roles"])]
+        if affiliation := person.get("affiliation"):
+            details.append(affiliation)
+        if person.get("kind") == "organization":
+            details.append("organization")
+        if name := person.get("personal_name"):
+            details.append("structured name " + " ".join(
+                name[key] for key in ("given", "particle", "family", "suffix") if key in name
+            ))
+        row = "- " + " · ".join(md(detail) for detail in details)
+        if orcid := person.get("orcid"):
+            row += " · " + md_link(f"ORCID {orcid}", f"https://orcid.org/{orcid}")
+        lines.append(row)
+
+    lines.extend(["", "**Identifiers and links**", ""])
+    preferred = work_url(data)
+    lines.append("- Preferred work URL: " + (md_link(preferred, preferred) if preferred else "unspecified"))
+    for item in data.get("identifiers", []):
+        value = md_link(item["value"], item["value"]) if item["type"] == "url" else md(item["value"])
+        lines.append(f'- {labeled(item["scope"]).title()} {md(item["type"].upper())}: {value}')
+    lines.extend(f'- {md_link(link["label"], link["url"])}' for link in data.get("links", []))
+
+    lines.extend(["", "**Event and evidence history**", ""])
+    lines.extend(event_line(event, data) for event in work.events)
+    if not work.events:
+        lines.append("- No events or evidence are recorded.")
+    if not data.get("engagement"):
+        lines.append("- Engagement observations: unknown. No observations are recorded.")
+    lines.append("")
+    return lines
+
+
+def annual_report(profile, window, *, include_private=False, assessments=None):
+    works = assess_profile(profile, window) if assessments is None else assessments
+    count = Counter(work.category for work in works)
+    journal_count = sum(
+        event.field == "dissemination" and event.data["kind"] == "journal-publication" and event.timing == "in-period"
+        for work in works for event in work.events
+    )
+    lines = [f'# {md(profile.metadata["name"])} — scholarly activity', "", window.description(), ""]
     if include_private:
         lines.extend(["> **Private report.** Contains local evidence. Keep this file out of published artifacts.", ""])
     lines.extend([
-        f"- First published in period: {first_count}",
-        f"- Updated in period: {updated_count}",
-        f"- Total works with dated activity: {first_count + updated_count}",
+        f"- Newly made public: {count['new']}",
+        f"- Substantively developed: {count['development']}",
+        f"- Other documented activity: {count['other']}",
+        f"- Unique works with dated activity: {count['new'] + count['development'] + count['other']}",
+        f"- Date or classification review only: {count['review']}",
+        f"- Journal-publication events: {journal_count} (separate event count)",
         "",
-        "Each work appears once under its primary activity. Additional activities are listed on the work.",
+        "A work appears once under its primary activity. New public works take precedence over substantive "
+        "development, and journal events do not add to the unique-work total. Dates that overlap the window "
+        "only at year precision are flagged for review. Engagement snapshots are shown individually.",
         "",
     ])
-    for activity, entries in by_activity.items():
-        if not entries:
-            continue
-        lines.extend([f"## {activity.title()}", ""])
-        for record, label, milestones in entries:
-            data = record.metadata
-            creators = ", ".join(person["name"] for person in data["contributors"])
-            lines.extend([
-                f'### {md(data["title"])}', "",
-                f"- Record: {md(profile.identifier(record))}",
-                f"- Activity: {label}",
-                f'- Classifications: {md(", ".join(data["activities"]))}',
-                f"- Contributors: {md(creators)}",
-                f'- First publication: {data.get("publication_date", "unknown")}',
-                "",
-                md(data["summary"]),
-                "",
-            ])
-            for link in data.get("links", []):
-                lines.append(f'- {md_link(link["label"], link["url"])}')
-            for item in data.get("validation", []):
-                text = f'{item["kind"]} ({item["status"]}): {item["scope"]}'
-                if item.get("reference"):
-                    text += f' ({item["reference"]})'
-                lines.append(f'- Validation: {md(text)}' + (
-                    f' — {md_link("evidence", item["evidence_url"])}' if "evidence_url" in item else ""
-                ))
-            for milestone in milestones:
-                text = f'- {milestone["date"]}: {md(milestone["description"])}'
-                if "version_identifier" in milestone:
-                    text += f' (version {md(milestone["version_identifier"])})'
-                if "roles" in milestone:
-                    text += f' · {md(", ".join(milestone["roles"]))}'
-                if "evidence_url" in milestone:
-                    text += f' — {md_link("milestone evidence", milestone["evidence_url"])}'
-                lines.append(text)
-            lines.append("")
-    if review:
-        lines.extend(["## Publication date needs review", "", "These works have no dated activity in the period.", ""])
-        for record, publication in review:
-            reason = "publication date unknown" if publication == "unknown" else "year-only date overlaps the window"
-            validation = ", ".join(f'{item["kind"]} ({item["status"]})'
-                                   for item in record.metadata.get("validation", []))
-            suffix = f' · Validation: {md(validation)}' if validation else ""
-            lines.append(f'- {md(record.metadata["title"])} ({md(profile.identifier(record))}) · {reason}{suffix}')
+    for activity in ACTIVITIES:
+        matching = [work for work in works if work.record.metadata["activities"][0] == activity]
+        if matching:
+            lines.extend([f"## {activity.title()}", ""])
+        for work in matching:
+            lines.extend(work_details(profile, work))
     return "\n".join(lines).rstrip() + "\n"
-
-
-RIS_FIELDS = {
-    "title": "TI", "contributors.name": "AU", "publication_date": "PY/DA",
-    "container_title": "JO", "volume": "VL", "issue": "IS", "pages": "SP/EP",
-    "publisher": "PB", "summary": "AB", "tags": "KW",
-}
-BIB_FIELDS = {
-    "title": "title", "contributors.name": "author", "publication_date": "year/date",
-    "container_title": "journal", "volume": "volume", "issue": "number",
-    "pages": "pages", "publisher": "publisher", "summary": "abstract",
-}
-
-
-def manifest_entry(profile, record, window, target):
-    data = record.metadata
-    publication = window.publication(data.get("publication_date"))
-    warnings = []
-    reasons = []
-    if publication != "in-period":
-        reasons.append({
-            "unknown": "Publication date unknown; review for manual entry.",
-            "ambiguous": "Year-only publication date overlaps the reporting window.",
-            "outside-period": "First publication outside this reporting window.",
-        }[publication])
-    if (data["resource_type"] != "paper" or data.get("subtype") != "journal-article"
-            or not data.get("container_title")):
-        reasons.append("No conservative institutional type mapping for this record.")
-    mapped = {}
-    unmapped = sorted(field for field in data if field != "schema_version") + ["narrative"]
-    if not reasons:
-        fields = RIS_FIELDS if target == "ris" else BIB_FIELDS
-        mapped = {key: tag for key, tag in fields.items()
-                  if key.startswith("contributors.") or data.get(key)}
-        mapped.update({
-            "id (namespaced)": "ID" if target == "ris" else "citation key",
-            "resource_type + subtype": "TY" if target == "ris" else "entry type",
-        })
-        unmapped = sorted(set(unmapped) - fields.keys() - {"id", "resource_type", "subtype", "contributors"})
-        unmapped.extend(["contributors.affiliation", "contributors.orcid", "contributors.roles"])
-        if work_doi(data):
-            mapped["first work DOI"] = "DO" if target == "ris" else "doi"
-        if work_url(data):
-            mapped["first work URL or link"] = "UR" if target == "ris" else "url"
-        if data.get("identifiers") or data.get("links"):
-            warnings.append("Only the first work DOI and the preferred work URL are projected.")
-        if target == "bibtex" and len(data["publication_date"]) == 10:
-            warnings.append("Classic BibTeX importers may ignore the full date field.")
-        warnings.append("Confirm type, author parsing, date precision, and deduplication in a sandbox.")
-    return {
-        "source_id": profile.identifier(record),
-        "source_type": data["resource_type"],
-        "target_type": None if reasons else citation_type(data, target),
-        "result": "excluded" if reasons else "candidate",
-        "mapped_fields": mapped,
-        "unmapped_fields": sorted(unmapped),
-        "exclusion_reasons": reasons,
-        "warnings": warnings,
-        "verification_status": CHECK_STATUS,
-    }
-
-
-def institutional_bundle(profile, window, adapter, out):
-    system, target, extension = ADAPTERS[adapter]
-    entries = [manifest_entry(profile, record, window, target) for record in profile.records]
-    candidates = [record for record, entry in zip(profile.records, entries) if entry["result"] == "candidate"]
-    manifest = {
-        "adapter": adapter,
-        "system": system,
-        "format": target,
-        "window": {"start": window.start.isoformat(), "end": window.end.isoformat()},
-        "verification_status": CHECK_STATUS,
-        "entries": entries,
-    }
-    intro = [
-        f"# {system} import candidates", "",
-        f"{len(candidates)} candidate(s). Format: {target}.",
-        "Verify the import format, permissions, field mapping and duplicates in a local institutional sandbox.",
-        "The candidate file represents only first publications. Milestones are recorded below.", "",
-    ]
-    for entry in entries:
-        detail = " ".join(entry["exclusion_reasons"] or entry["warnings"])
-        intro.append(f'- {md(entry["source_id"])} · {entry["result"]}. {md(detail)}')
-    with generated_directory(out, adapter) as root:
-        write_text(root / f"candidates.{extension}", citation_export(profile, target, candidates))
-        write_text(root / "manifest.json", json_text(manifest))
-        write_text(root / "report.md", "\n".join(intro) + "\n\n" + annual_report(profile, window))

@@ -1,8 +1,9 @@
 # Reporting and interoperability
 
-Run the examples from the project root, with `scholium` on your path.
+Use the installed CLI from the project root. The quickstart shows how to
+prepare a profile outside the checkout.
 
-```sh
+~~~sh
 scholium export --profile profiles/thomas-sinclair --format ris --out build/works.ris
 scholium export --profile profiles/thomas-sinclair --format bibtex --out build/works.bib
 scholium export --profile profiles/thomas-sinclair --format json --out build/works.json
@@ -10,95 +11,109 @@ scholium export --profile profiles/thomas-sinclair --format csv --out build/work
 scholium export --profile profiles/thomas-sinclair --format annual-report --year 2026 --out build/report.md
 scholium export --profile profiles/thomas-sinclair --format elements --year 2026 --out build/elements
 scholium export --profile profiles/thomas-sinclair --format faculty-success --year 2026 --out build/faculty-success
-```
+~~~
+
+## Annual accounting
+
+Use **--year YYYY** or both **--start-date YYYY-MM-DD** and
+**--end-date YYYY-MM-DD**. Endpoints are inclusive. A year-only date
+qualifies when the complete year fits inside the window. An overlapping
+year of insufficient precision or an undated event needs review.
+
+The main dated-work totals count each work once, in this order.
+
+1. **Newly made public** uses a documented first-public assertion on a
+   qualifying work-level event with a date in the window.
+2. **Substantively developed** uses dated discovery, substantive-development,
+   or explanatory-development milestones.
+3. **Other documented activity** includes other dated dissemination,
+   verification, adoption, record keeping, and observations.
+   Unclassified activity is flagged for review.
+
+Journal-publication events have a separate event count. A subsequent journal
+version of a preprint may be reportable during a different window. Work
+entries include the complete significance narrative, contributor roles,
+scoped identifiers, dissemination and event history, validation assertions,
+and engagement snapshots. Reports label historical context, future events,
+unknown dates, and actionable review items. Engagement snapshots are shown
+individually. An unknown observation is not counted as zero.
+
+The primary work group follows research, teaching, service, then outreach,
+with all activities and profile labels visible in the entry. Use
+**--include-private** only for a local annual Markdown report. Keep its
+output outside shared artifacts. Public projections strip private evidence
+and exclude draft, withdrawn, and private works.
+
+## Institutional bundles
+
+Both bundles contain **report.md**, **manual-entry.md**, and **manifest.json**.
+Elements also writes **candidates.ris** and Faculty Success writes
+**candidates.bib**. Use the manual packet for reportable works with no
+candidate or to review details omitted by the candidate. It includes a
+broad activity suggestion, full narrative, contributor information, dates
+and precision, identifiers, scoped event evidence, and reasons for manual
+entry. It groups archival and administrative-only activity separately from
+current-window contributions. It distinguishes work that was previously
+public from work with a documented earlier report. Confirm fields and
+duplicates with the institution before entering an item.
+
+Paper candidates use an eligible **journal-publication** event in the
+reporting window, with known container title, explicit authorship and
+reliably encodable names. Multiple events that might qualify for the same
+window trigger review. Candidate IDs join the stable work ID and event ID.
+Use both in a deduplication ledger, including when a target parser drops the
+key. Event-level citation metadata takes precedence over work metadata.
+The manifest records date precision, candidate eligibility, mapped and
+omitted fields, warnings, and verification status.
+
+The 2026 pilot reports Ladybugs' dated source snapshot under other
+documented activity and preserves the unknown first release date. The
+institutional files contain no pilot journal candidates. The fictional
+Rivermere article produces one candidate in 2026. Its 2025 preprint
+already accounted for the first public dissemination.
+
+Vendor documentation access was attempted on December 7, 2026. The cloud
+proxy blocked the [Symplectic support portal](https://support.symplectic.co.uk/)
+and [Watermark Faculty Success support](https://support.watermarkinsights.com/hc/en-us/search?query=BibTeX).
+The generated mappings are generic and unverified. Purdue's field names,
+permissions, and authorized import workflow require official documentation
+and a maintainer-approved sandbox test. The tool operates offline and
+performs no institutional submissions.
 
 ## Portable projections
 
-YAML and Markdown are canonical. JSON carries the filtered profile, complete
-public record fields, stable namespaced ID, and source Markdown narrative.
-CSV gives one row per visible record with columns `id`, `title`,
-`resource_type`, `subtype`, `status`, `activities`, `contributors`,
-`summary`, `inception_date`, `publication_date`, `doi`, `url`, and
-`tags`. Activities and tags are semicolon-joined. Contributors are a JSON
-array in a CSV cell. Missing scalar fields are blank. An apostrophe is added
-to formula-like text for spreadsheet use. Use JSON to recover the original
-value and read validation, related works, and events.
+YAML and Markdown are canonical. JSON exports the selected public profile,
+record fields, ordered author references, events, and source narrative. The
+flat CSV has one row per listed public work. It includes identifiers, title,
+type, state, lifecycle, summary, inception date, activities, contributor
+and author data, dissemination, preferred URL, DOI, and tags. It uses
+semicolon-joined activities and tags, JSON cells for contributor, author and
+event arrays, and blank scalar cells when values are unknown. Formula-like
+text receives an apostrophe for spreadsheet safety. JSON preserves the
+canonical text.
 
-RIS and BibTeX use the namespaced ID as an ID or citation key. Both carry
-multiple creators, title, supported dates, a preferred work URL, the first
-work DOI, and available bibliographic context. RIS includes the year and,
-when known, full date as `DA`. BibTeX includes the year and an optional
-`date` field, which classic importers may ignore. Titles and names retain
-UTF-8. RIS flattens line breaks. BibTeX escapes TeX punctuation and preserves
-title case. Roles and affiliations remain in canonical metadata and JSON.
-Version identifiers stay attached to versions or events.
+Generic RIS/BibTeX use one stable key per work and prefer a unique journal
+event for a paper. Otherwise they use an asserted first-public event or a
+single eligible work-level release or preprint when unambiguous. Cite the
+selected event's date and context. A citation date describes that event
+alone. Work-level URL/DOI fields can supply a fallback. RIS maps
+journal articles to **JOUR**, data to **DATA**, software to **COMP**,
+and interactive resources and living expositions to **ELEC**.
+Other types use **GEN**. BibTeX uses **article** where a journal mapping is
+available and **misc** elsewhere. The serializers preserve Unicode,
+escape control punctuation and distinguish ordered personal from literal
+organizational author names. Unknown authorship, explicit empty authorship
+and unencodable names omit the machine author field. Human-facing reports
+and canonical data retain the full contributor list and roles. Classic
+BibTeX importers may ignore the optional full date field.
 
-RIS uses `JOUR` for a journal article with known container, `DATA` for
-datasets, `COMP` for software, and `ELEC` for interactive resources and
-living expositions. Other contributions use the general `GEN` record.
-BibTeX uses `article` with a known journal and `misc` for other works.
+## Future crosswalks
 
-## Annual reporting
-
-Use `--year YYYY` or `--start-date YYYY-MM-DD --end-date YYYY-MM-DD`.
-Endpoints are inclusive. A year-only publication date counts as first
-publication when its entire year fits in the window. A partially overlapping
-year goes to manual review unless a dated milestone independently qualifies
-the work as updated in the period. Unknown publication dates remain unknown.
-Works with no qualifying date are excluded from the totals. A work with a
-qualifying milestone and unknown publication may appear as an update, as
-Ladybugs does in 2026.
-
-The report counts each work once. It lists in-period milestones and the
-available validation statements with their statuses and evidence. Works with
-multiple classifications are grouped under the first applicable activity in
-the order research, teaching, service, outreach, and all classifications are
-shown. The report uses the record's title and summary. The full significance
-narrative remains in the public site and JSON. To deliberately read private
-published works and private evidence in a local annual report, add
-`--include-private`. Keep the resulting file out of published artifacts.
-
-## Institutional candidates
-
-The Elements bundle writes `candidates.ris`, and the Faculty Success bundle
-writes `candidates.bib`. Each also includes `report.md` and `manifest.json`.
-Only a known journal article first published within the window is eligible.
-Use the Rivermere fictional data to see a populated example. The pilot's
-unverified or undated works have no eligible candidates. Unknown dates call
-for manual review. Unsupported types retain their metadata and milestone
-narrative in the report.
-
-The manifest records source ID and type, target type, mapped and unmapped
-fields, warnings, exclusion reasons, and verification status. The stable
-source ID can be used to build a deduplication ledger even if an institutional
-parser drops the RIS ID or BibTeX key. Keep separate records of any imports
-already made. Review each candidate's venue, names, publication date, DOI,
-and target type against the original source in an institution-approved
-sandbox. No institutional accounts, uploads or automatic writes are used.
-
-Vendor format and permissions verification was attempted on December 7,
-2026. The cloud environment denied HTTP access to the
-[Symplectic support portal](https://support.symplectic.co.uk/) and
-[Watermark Faculty Success support](https://support.watermarkinsights.com/hc/en-us/search?query=BibTeX).
-These are pointers for verification. Current official support, the exact
-target field mapping, and any Purdue import procedure remain unverified.
-The adapters emit generic candidate files and mark that limitation in each
-manifest. Local tests parse both formats with independent parsers.
-
-## Crosswalk and future adapters
-
-For a DataCite crosswalk, map title to `titles`, contributors with author
-roles to `creators`, other contributor roles to `contributors`, work
-identifiers to `identifiers` or `alternateIdentifiers`, and typed related
-identifiers to `relatedIdentifiers` when evidence supports the relation.
-Use the verified publisher and publication year where required. Project
-software to `Software`, data to `Dataset`, papers to `Text`, and
-interactive resources to `InteractiveResource` when their documented
-form fits. Defer ambiguous mappings for review. Version identifiers and
-milestones must remain distinguishable from the work. v0.1 documents the
-crosswalk and does not emit DataCite metadata or register a DOI.
-
-Future offline projections could prepare ORCID and Zenodo metadata, CSL-JSON,
-and printable DOCX or PDF reports. Institution-specific mappings require
-verified documentation, consent, and a local test before considering live
-integrations.
+For DataCite, use explicit authors as candidates for **creators** and
+preserve other explicit roles in **contributors**. Project work IDs and
+related identifiers with their supported scope. Use a relevant verified
+dissemination event for the required publication year and publisher.
+Software, datasets, text, and interactive resources have different
+DataCite types. Manual review is needed for ambiguous mappings or missing
+required fields. Future offline adapters include DataCite, ORCID, Zenodo,
+CSL-JSON and printable formats. DOI registration remains outside this scope.

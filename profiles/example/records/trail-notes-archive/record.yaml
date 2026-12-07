@@ -1,0 +1,20 @@
+schema_version: "0.1"
+id: trail-notes-archive
+title: Rivermere trail notes archive
+resource_type: dataset
+record_state: listed
+lifecycle: archived
+visibility: public
+activities: [research]
+contributors:
+  - id: kai-okafor
+    name: Kai Okafor
+    roles: [Data curation]
+summary: A fictional preservation example for a historical set of trail notes.
+milestones:
+  - id: preserved-notes
+    kind: archival
+    date: 2026-04-06
+    description: The fictional lab moved the notes into archival storage.
+    reference: Fictional collections log.
+    visibility: public

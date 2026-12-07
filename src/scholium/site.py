@@ -5,15 +5,14 @@ from importlib.resources import files
 import re
 
 from jinja2 import Environment, PackageLoader, select_autoescape
-from markdown_it import MarkdownIt
 from markupsafe import Markup
 
-from .metadata import PUBLICATION_TYPES, citation, structured_data
+from .metadata import PUBLICATION_TYPES, citation, citation_event, structured_data
 from .model import InputError
+from .narrative import narrative_html
 from .output import generated_directory, write_text
 
 BASE_PATH = re.compile(r"(?:/[A-Za-z0-9_-][A-Za-z0-9_.-]*)+/?")
-markdown = MarkdownIt("commonmark", {"html": False}).disable("image")
 
 
 def label(slug):
@@ -41,6 +40,7 @@ def build_site(profile, out, base_path=""):
         lstrip_blocks=True,
     )
     environment.filters["label"] = label
+    environment.filters["citation_event"] = citation_event
     environment.globals.update(
         profile=profile.metadata,
         href=lambda path: base_path + path,
@@ -52,11 +52,11 @@ def build_site(profile, out, base_path=""):
             html = environment.get_template(template).render(**data)
             write_text(root / filename, html.rstrip() + "\n")
 
-        ongoing = [record for record in records if record.metadata.get("ongoing")]
+        ongoing = [record for record in records if record.metadata["lifecycle"] == "active"]
         render("index.html", "home.html", title=profile.metadata["title"],
                records=[record for record in records if record not in ongoing], ongoing=ongoing)
         publications = [record for record in records if record.metadata["resource_type"] in PUBLICATION_TYPES]
-        publications.sort(key=lambda record: record.metadata.get("publication_date", ""), reverse=True)
+        publications.sort(key=lambda record: (citation_event(record.metadata) or {}).get("date", ""), reverse=True)
         render("publications/index.html", "publications.html", title="Publications", records=publications)
 
         by_type, by_tag, by_year = (defaultdict(list) for _ in range(3))
@@ -65,20 +65,23 @@ def build_site(profile, out, base_path=""):
             by_type[data["resource_type"]].append(record)
             for tag in sorted(data.get("tags", [])):
                 by_tag[tag].append(record)
-            year = data.get("publication_date", "")[:4]
-            by_year[year or "Unknown"].append(record)
+            years = {event["date"][:4] for event in data.get("dissemination", []) if "date" in event}
+            for year in sorted(years) or ["Unknown"]:
+                by_year[year].append(record)
             site_url = profile.metadata.get("site_url")
             canonical = site_url.rstrip("/") + record_urls[record.id] if site_url else None
             render(f"records/{record.id}/index.html", "record.html",
                    title=data["title"], data=data, identifier=profile.identifier(record),
-                   narrative=Markup(markdown.render(record.narrative)),
+                   narrative=Markup(narrative_html(record.narrative)),
                    citation=citation(data), jsonld=structured_data(profile, record, canonical),
                    canonical=canonical,
+                   events=sorted(data.get("dissemination", []),
+                                 key=lambda event: (event.get("date", "9999-12-31"), event["id"])),
                    milestones=sorted(data.get("milestones", []), key=lambda item: (item["date"], item["id"])))
         for route, name, groups, index in (
             ("types", "Resource types", sorted(by_type.items()), "type"),
             ("tags", "Tags", sorted(by_tag.items()), "tag"),
-            ("years", "Publication years", sorted(by_year.items(), reverse=True), "year"),
+            ("years", "Dissemination years", sorted(by_year.items(), reverse=True), "year"),
         ):
             render(f"{route}/index.html", "index.html", title=name, groups=groups, index=index)
         css = files("scholium").joinpath("templates", "style.css").read_text(encoding="utf-8")

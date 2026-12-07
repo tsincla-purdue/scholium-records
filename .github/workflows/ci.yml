@@ -32,6 +32,8 @@ jobs:
       - run: scholium export --profile profiles/thomas-sinclair --format annual-report --year 2026 --out build/report.md
       - run: scholium export --profile profiles/thomas-sinclair --format elements --year 2026 --out build/elements
       - run: scholium export --profile profiles/thomas-sinclair --format faculty-success --year 2026 --out build/faculty-success
+      - run: scholium export --profile profiles/example --format elements --year 2026 --out build/example-elements
+      - run: scholium export --profile profiles/example --format faculty-success --year 2026 --out build/example-faculty-success
       - uses: actions/upload-artifact@v4
         with:
           name: scholium-${{ matrix.os }}-py${{ matrix.python }}

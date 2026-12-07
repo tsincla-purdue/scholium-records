@@ -1,66 +1,103 @@
 # Record metadata
 
-Each profile has a `profile.yaml` and a `records/<id>/` directory for each
-work. Put YAML in `record.yaml` and the significance narrative in `index.md`.
-The versioned [schemas](../schemas/v0.1/) document field names and allowed
-values. IDs are lowercase ASCII slugs. A work ID is namespaced as
-`profile-id:record-id` and should stay stable when the work is revised.
-Milestone IDs stay stable within the work. Local relationships use the record
-slug in the same profile. External relationships use HTTP or HTTPS URLs.
+Each profile has **profile.yaml**, a **records/** directory, and one
+**records/<id>/** directory per work. Put YAML in **record.yaml** and the
+significance narrative in **index.md**. The [versioned schemas](../schemas/v0.1/)
+are packaged with the CLI. Record IDs are lowercase ASCII slugs and global
+record references use **profile-id:record-id**. Related local works use a
+record slug from the same profile.
 
-- Use `schema_version: "0.1"`. The loader validates YAML types with JSON
-  Schema, then checks references, date ordering, milestone IDs, and local
-  file names. YAML is loaded with a restricted PyYAML SafeLoader. Aliases and
-  duplicate keys are rejected. Narratives use CommonMark with raw HTML and
-  images disabled. Link to external images or artifacts.
-- Each record has a resource type and one or more activity classifications.
-  An `activity_labels` list can use profile-specific labels that map to
-  research, teaching, service, or outreach in `profile.yaml`. Add an optional
-  subtype for precision. An ongoing public investigation uses
-  `status: published` and `ongoing: true`.
-- Contributors each have an explicit list of roles. Use CRediT labels where
-  appropriate, such as `Conceptualization`, `Software`, or `Data curation`.
-  For other contributions use a clear role in plain language. An ORCID is an
-  optional bare, checksum-valid ID. Public output carries the contributor
-  fields, so publish only names and affiliations approved for disclosure.
-- Use an ISO date such as `2026-11-17`. Inception and publication can also
-  use year-only precision as a quoted string, such as `"2026"`. Omit dates
-  that remain unknown. Dated milestones and engagement observations require
-  a full date. A planned milestone must be kept outside the completed
-  milestone list until it occurs.
-- A work-level URL or DOI identifies the work. A version identifier is
-  marked with scope `version`. Use a milestone to describe a change with a
-  date, description, and optional evidence or version identifier.
-- Validation assertions describe the scope of an assessment and its status.
-  Include a reference or evidence URL when claiming `verified`. A local
-  certificate can establish a scoped check. Independent review requires its
-  own evidence. Engagement observations describe individual measurements
-  with their source and date. Omit metrics that have not been observed.
-- The optional `container_title`, `publisher`, `volume`, `issue` and
-  `pages` fields provide bibliographic context. A reviewed journal article
-  mapping uses resource type `paper`, subtype `journal-article`, and a
-  known `container_title`; use evidence to establish the subtype.
+## Work and dissemination
 
-## Visibility
+- **record_state** is **draft**, **listed**, or **withdrawn**. It describes
+  editorial inclusion. **lifecycle** is **active**, **completed**,
+  **dormant**, **archived**, or **unknown** and describes the work. **visibility**
+  controls disclosure. A listed active inquiry can have no dated release.
+- Resource type and optional subtype describe the work's form. Supply one
+  or more activities or **activity_labels** mapped by the profile to
+  research, teaching, service, or outreach.
+- Add a **dissemination** event for a public release, preprint, journal
+  publication, archived version, or other documented distribution. Give it a
+  stable record-local ID, kind, **work** or **version** scope, and visibility.
+  Optional event fields include version identifier, container title, volume,
+  issue, pages, publisher, DOI, URL, and an evidence URL or reference.
+  A preprint and a journal version can have independent metadata.
+- Use **first_public: true** at most once for a work-level public release,
+  preprint, or journal event with an evidence URL or reference establishing
+  first dissemination. An absent flag leaves first-public status unspecified.
+  **first_public: false** can identify a known subsequent dissemination.
+  An undated assertion stays undated. Earlier observed work-level releases
+  contradict a later first-public assertion when the known dates establish
+  that order. Version and archive events do not establish first availability.
+- Full dates are ISO **YYYY-MM-DD**. Inception, dissemination and milestones
+  can use a quoted year such as **"2026"**. Omit unknown optional dates.
+  Milestones have a date and a description. When dates are comparable, a
+  dissemination event or milestone cannot precede inception.
 
-Every record and every evidence item has explicit `public` or `private`
-visibility. Evidence items include links, identifiers, relationships,
-milestones, validation assertions, and engagement observations. An unknown
-or missing visibility value fails validation. Profile links follow the same
-rule. Public formats select only published public records and strip private
-evidence and links to excluded local records before rendering. Draft and
-withdrawn records are excluded from annual reports, including private ones.
+## Attribution and evidence
 
-Top-level fields and Markdown in a public published record are public.
-Keep private prose out of a public narrative and use separately marked
-evidence or a fully private record. Source control access is independent of
-generated output visibility. Store sensitive records in a protected profile
-outside a public checkout.
+Each contributor needs a stable record-local **id**, display **name**, and
+explicit **roles**. Use CRediT where applicable or a plain-language role.
+Optional bare ORCIDs must pass their checksum. **bibliographic_authors**
+is an ordered list of contributor IDs. Omission leaves authorship
+unspecified and an empty list explicitly specifies no bibliographic authors.
+An event-level list replaces the work-level list for that event, including
+an explicit empty list. Give personal authors structured **personal_name**
+with **given**, **family**, and optional **particle** and **suffix** for
+machine citations. Identify a literal organization with **kind: organization**.
+Display names remain authoritative for human-facing attribution.
 
-## Versioning
+Classify milestones as **discovery**, **substantive-development**,
+**explanatory-development**, **verification**, **external-adoption**,
+**archival**, **administrative**, or **other**. Use a release event for
+distribution. Describe a genuine development as a milestone and use optional
+**dissemination_id** to link it to the release. An administrative milestone can
+include **reporting_reference** when earlier reporting is documented.
+Validation assertions and engagement observations can appear independently.
+A verified assertion requires an evidence URL or reference, and the scope
+and status remain visible. A profile's record or assertion alone conveys
+no independent scholarly validation. Keep unknown engagement unquantified,
+and preserve separate observation dates and sources.
 
-Versioned JSON Schemas ship with the package. Make additive changes only
-when old records retain their meaning. For a breaking change, create a new
-version, document changed fields and defaults, and provide an explicit
-migration that preserves IDs and provenance. This release reads 0.1;
-unsupported versions must be migrated before validation.
+Work and version identifiers are distinguished by scope. Preserve known
+persistent identifiers as typed values. Use optional evidence URLs or
+references and keep planned milestones out of completed event history.
+
+## Visibility and source control
+
+The public site and default exports select listed public works, discard
+private evidence, and remove relationships to excluded local works or
+dissemination events. Records, profile links, and evidence items require
+explicit visibility. An event's visibility covers its bibliographic context
+and author override. Draft and withdrawn records remain excluded from
+reports, including the explicitly private annual report.
+
+A public record's top-level fields, contributor details, and Markdown are
+public. Keep private prose and identifiers out of those fields and use
+private evidence or a separate private record. A private marker filters
+outputs. Repository and filesystem permissions determine who can read the
+source. Avoid committing sensitive material to a shared checkout. Raw HTML
+and embedded images in narratives are disabled. The tool uses a restricted
+PyYAML SafeLoader and rejects aliases and duplicate mapping keys.
+
+## Migration from the original PR #1 draft
+
+The unreleased **0.1** schema changed in place. Migrate each draft source
+explicitly.
+
+1. Replace **status** with **record_state** and choose **lifecycle** from
+   known evidence. Replace **ongoing** with **lifecycle: active** only
+   when the work is active. Keep visibility explicit.
+2. Move **publication_date** and bibliographic context to the appropriate
+   dissemination event. Establish event kind, scope, date precision, and
+   provenance separately. Evidence for a snapshot or recovery belongs in
+   an archival milestone.
+3. Add stable contributor IDs and describe known bibliographic authorship
+   explicitly. Add a kind to each milestone. Preserve existing record
+   and milestone IDs and supporting evidence.
+
+Validation points to obsolete fields and explains the corresponding new
+fields. Both bundled profiles were migrated in this revision. After a
+published release or external adoption, create a new schema version for
+breaking changes and document an explicit migration preserving provenance
+and identifiers.

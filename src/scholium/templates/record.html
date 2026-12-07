@@ -7,7 +7,7 @@
 <article>
   <header class="page-heading">
     <p class="classification"><a href="{{ href('/types/') }}#type-{{ data.resource_type }}">{{ data.resource_type | label }}</a>
-    {% if data.publication_date %} · <time datetime="{{ data.publication_date }}">{{ data.publication_date }}</time>{% endif %}</p>
+    · {{ data.lifecycle | label }}</p>
     <h1>{{ data.title }}</h1>
     <p class="summary">{{ data.summary }}</p>
     {% if data.links %}
@@ -29,11 +29,26 @@
     <p>Activities · {{ data.activities | join(', ') }}</p>
     {% if data.tags %}<p>Tags · {% for tag in data.tags %}<a href="{{ href('/tags/') }}#tag-{{ tag }}">{{ tag | label }}</a>{% if not loop.last %}, {% endif %}{% endfor %}</p>{% endif %}
   </section>
+  {% if events %}
+  <section><h2>Dissemination</h2>
+    <ul class="listing">{% for event in events %}
+      <li id="dissemination-{{ event.id }}"><strong>{{ event.kind | label }}</strong> · {{ event.scope }}
+        {% if event.date %} · <time datetime="{{ event.date }}">{{ event.date }}</time>{% else %} · Date unknown{% endif %}
+        {% if event.container_title %} · {{ event.container_title }}{% endif %}
+        {% if event.version_identifier %} · {{ event.version_identifier }}{% endif %}
+        {% if event.url %} · <a href="{{ event.url }}">Disseminated artifact</a>{% endif %}
+        {% if event.evidence_url %} · <a href="{{ event.evidence_url }}">Dissemination evidence</a>{% endif %}
+      </li>
+    {% endfor %}</ul>
+  </section>
+  {% endif %}
   {% if milestones %}
   <section><h2>Milestones</h2>
     <ol class="timeline">{% for item in milestones %}
-      <li id="milestone-{{ item.id }}"><time datetime="{{ item.date }}">{{ item.date }}</time>
+      <li id="milestone-{{ item.id }}"><time datetime="{{ item.date }}">{{ item.date }}</time> · {{ item.kind | label }}
         <p>{{ item.description }}{% if item.evidence_url %} <a href="{{ item.evidence_url }}">Milestone source</a>{% endif %}</p>
+        {% if item.reference %}<p>{{ item.reference }}</p>{% endif %}
+        {% if item.dissemination_id %}<a href="#dissemination-{{ item.dissemination_id }}">Related dissemination</a>{% endif %}
         {% if item.version_identifier %}<p>Version · {{ item.version_identifier }}</p>{% endif %}
         {% if item.roles %}<p>Roles · {{ item.roles | join(', ') }}</p>{% endif %}
       </li>

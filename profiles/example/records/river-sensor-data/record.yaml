@@ -2,15 +2,44 @@ schema_version: "0.1"
 id: river-sensor-data
 title: Rivermere sensor readings
 resource_type: dataset
-status: published
+record_state: listed
+lifecycle: active
 visibility: public
 activities: [research]
 contributors:
-  - name: Kai Okafor
+  - id: kai-okafor
+    name: Kai Okafor
     roles: [Data curation]
+bibliographic_authors: []
 summary: Fictional stream temperature observations used in the Rivermere example.
-publication_date: "2025"
 tags: [stream-temperature]
+dissemination:
+  - id: initial-data-release
+    kind: public-release
+    scope: work
+    visibility: public
+    date: "2025"
+    first_public: true
+    reference: Fictional lab release log identifies this as the first release and records the year only.
+milestones:
+  - id: calibration-series
+    kind: substantive-development
+    date: 2026-07-08
+    description: Added a calibration series to distinguish sensor drift from daily temperature variation.
+    evidence_url: https://example.org/rivermere/calibration
+    roles: [Data curation]
+    visibility: public
+engagement:
+  - metric: Cumulative dataset downloads
+    source: Fictional repository dashboard
+    observed_date: 2026-05-01
+    value: 12
+    visibility: public
+  - metric: Cumulative dataset downloads
+    source: Fictional repository dashboard
+    observed_date: 2026-08-01
+    value: 19
+    visibility: public
 related:
   - id: river-temperature-notebook
     relation: informs
